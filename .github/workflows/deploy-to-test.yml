@@ -1,0 +1,69 @@
+name: deploy-to-test
+on:
+  workflow_dispatch:
+    inputs:
+      solution_name:
+        description: Unique name of your solution
+        required: true
+        default: EquipmentLoans
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: windows-latest
+    env:
+      SOLUTION: ${{ github.event.inputs.solution_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Power Platform tools
+        uses: microsoft/powerplatform-actions/actions-install@v1
+
+      - name: Export unmanaged solution from Dev
+        uses: microsoft/powerplatform-actions/export-solution@v1
+        with:
+          environment-url: ${{ vars.DEV_URL }}
+          app-id: ${{ secrets.PP_APP_ID }}
+          client-secret: ${{ secrets.PP_CLIENT_SECRET }}
+          tenant-id: ${{ secrets.PP_TENANT_ID }}
+          solution-name: ${{ env.SOLUTION }}
+          solution-output-file: out/${{ env.SOLUTION }}.zip
+
+      - name: Export managed solution from Dev
+        uses: microsoft/powerplatform-actions/export-solution@v1
+        with:
+          environment-url: ${{ vars.DEV_URL }}
+          app-id: ${{ secrets.PP_APP_ID }}
+          client-secret: ${{ secrets.PP_CLIENT_SECRET }}
+          tenant-id: ${{ secrets.PP_TENANT_ID }}
+          solution-name: ${{ env.SOLUTION }}
+          managed: true
+          solution-output-file: out/${{ env.SOLUTION }}_managed.zip
+
+      - name: Unpack into source control
+        uses: microsoft/powerplatform-actions/unpack-solution@v1
+        with:
+          solution-file: out/${{ env.SOLUTION }}.zip
+          solution-folder: solutions/${{ env.SOLUTION }}
+          solution-type: Unmanaged
+          overwrite-files: true
+
+      - name: Commit to a branch
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout -b solution/run-${{ github.run_number }}
+          git add solutions
+          git commit -m "Export ${{ env.SOLUTION }}"
+          git push origin solution/run-${{ github.run_number }}
+
+      - name: Import managed solution into Test
+        uses: microsoft/powerplatform-actions/import-solution@v1
+        with:
+          environment-url: ${{ vars.TEST_URL }}
+          app-id: ${{ secrets.PP_APP_ID }}
+          client-secret: ${{ secrets.PP_CLIENT_SECRET }}
+          tenant-id: ${{ secrets.PP_TENANT_ID }}
+          solution-file: out/${{ env.SOLUTION }}_managed.zip
+          force-overwrite: true
+          publish-changes: true

@@ -1,0 +1,29 @@
+.equipment-status {
+    display: inline-block;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.5;
+    padding: 0.125rem 0.625rem;
+}
+
+.equipment-status--available {
+    background-color: #e7f4ea;
+    color: #1f6f43;
+}
+
+.equipment-status--on-loan {
+    background-color: #fff4ce;
+    color: #8a4b08;
+}
+
+.equipment-status--retired {
+    background-color: #f0f0f0;
+    color: #5e5e5e;
+}
+
+.equipment-status--unknown {
+    background-color: #f0f0f0;
+    color: #424242;
+}
